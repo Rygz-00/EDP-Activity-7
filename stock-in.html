@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | Stock In</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>Stock In Transaction</h1>
+          <p class="muted">Record incoming inventory and update product stock.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html" class="active">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./users.html">User Management</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="message" id="stockInMessage"></div>
+        <form id="stockInForm">
+          <div class="grid two">
+            <div class="field">
+              <label for="supplierName">Supplier Name</label>
+              <input type="text" id="supplierName" required>
+            </div>
+            <div class="field">
+              <label for="referenceNo">Reference No.</label>
+              <input type="text" id="referenceNo">
+            </div>
+            <div class="field">
+              <label for="stockInDate">Stock In Date</label>
+              <input type="date" id="stockInDate" required>
+            </div>
+            <div class="field">
+              <label for="stockInNotes">Notes</label>
+              <input type="text" id="stockInNotes">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Stock In Items</label>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Unit Cost</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="stockInItemsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="secondary" id="addStockInItemBtn">Add Item</button>
+            <button type="submit">Save Stock In</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <h2>Stock In Record List</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stock In #</th>
+                <th>Date</th>
+                <th>Supplier</th>
+                <th>Reference</th>
+                <th>Processed By</th>
+                <th>Total Quantity</th>
+                <th>Total Cost</th>
+              </tr>
+            </thead>
+            <tbody id="stockInRecordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    let products = [];
+
+    function stockInRow() {
+      return `
+        <tr>
+          <td><select class="stock-product" required></select></td>
+          <td><input type="number" class="stock-quantity" min="1" value="1" required></td>
+          <td><input type="number" class="stock-cost" min="0.01" step="0.01" value="1.00" required></td>
+          <td><button type="button" class="secondary remove-item">Remove</button></td>
+        </tr>
+      `;
+    }
+
+    function populateStockInProductSelect(select) {
+      select.innerHTML = `<option value="">Select product</option>${products.map((product) => `
+        <option value="${product.product_id}">${product.product_name}</option>
+      `).join("")}`;
+    }
+
+    function addStockInRow() {
+      const body = document.getElementById("stockInItemsBody");
+      body.insertAdjacentHTML("beforeend", stockInRow());
+      const row = body.lastElementChild;
+      populateStockInProductSelect(row.querySelector(".stock-product"));
+      row.querySelector(".remove-item").addEventListener("click", () => row.remove());
+    }
+
+    async function loadMeta() {
+      const result = await apiRequest("transaction-meta.php", { method: "GET" });
+      products = result.products || [];
+    }
+
+    async function loadStockInRecords() {
+      const result = await apiRequest("stock-in-transaction.php", { method: "GET" });
+      document.getElementById("stockInRecordsBody").innerHTML = (result.records || []).map((record) => `
+        <tr>
+          <td>${record.stock_in_id}</td>
+          <td>${record.stock_in_date}</td>
+          <td>${record.supplier_name}</td>
+          <td>${record.reference_no || "-"}</td>
+          <td>${record.employee_name}</td>
+          <td>${record.total_quantity}</td>
+          <td>${Number(record.total_cost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No stock in transactions yet.</td></tr>`;
+    }
+
+    async function initializePage() {
+      const user = await requireAuth();
+      if (!user) {
+        return;
+      }
+
+      document.getElementById("stockInDate").value = new Date().toISOString().slice(0, 10);
+      await loadMeta();
+      addStockInRow();
+      await loadStockInRecords();
+    }
+
+    document.getElementById("addStockInItemBtn").addEventListener("click", addStockInRow);
+
+    document.getElementById("stockInForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("stockInMessage");
+
+      const items = Array.from(document.querySelectorAll("#stockInItemsBody tr")).map((row) => ({
+        product_id: row.querySelector(".stock-product").value,
+        quantity: row.querySelector(".stock-quantity").value,
+        unit_cost: row.querySelector(".stock-cost").value
+      })).filter((item) => item.product_id && item.quantity && item.unit_cost);
+
+      try {
+        const result = await apiRequest("stock-in-transaction.php", {
+          method: "POST",
+          body: JSON.stringify({
+            supplier_name: document.getElementById("supplierName").value.trim(),
+            reference_no: document.getElementById("referenceNo").value.trim(),
+            stock_in_date: document.getElementById("stockInDate").value,
+            notes: document.getElementById("stockInNotes").value.trim(),
+            items
+          })
+        });
+        showMessage("stockInMessage", "success", result.message);
+        document.getElementById("stockInForm").reset();
+        document.getElementById("stockInDate").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("stockInItemsBody").innerHTML = "";
+        addStockInRow();
+        await loadMeta();
+        await loadStockInRecords();
+      } catch (error) {
+        showMessage("stockInMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+
+    initializePage();
+  </script>
+</body>
+</html>

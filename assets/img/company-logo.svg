@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Adventure Sales Logo">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#1f6feb"/>
+      <stop offset="100%" stop-color="#147d64"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="28" fill="url(#bg)"/>
+  <path d="M44 108 76 40l18 38 10-20 12 50h-15l-5-22-10 18-10-22-17 26H44Z" fill="#fff"/>
+  <circle cx="114" cy="46" r="10" fill="#fff" opacity=".9"/>
+</svg>

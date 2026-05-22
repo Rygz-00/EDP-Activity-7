@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | Report Generator</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>Report Generator</h1>
+          <p class="muted">Preview transaction records in a data grid and export them to Excel templates.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./reports.html" class="active">Reports</a>
+          <a href="./users.html">User Management</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="message" id="reportMessage"></div>
+        <form id="reportForm" class="grid two">
+          <div class="field">
+            <label for="reportType">Report Type</label>
+            <select id="reportType">
+              <option value="sales">Sales Transactions</option>
+              <option value="stock_in">Stock In Transactions</option>
+              <option value="inventory_count">Inventory Count Transactions</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="dateFrom">Start Date</label>
+            <input type="date" id="dateFrom">
+          </div>
+
+          <div class="field">
+            <label for="dateTo">End Date</label>
+            <input type="date" id="dateTo">
+          </div>
+
+          <div class="field" style="align-self: end;">
+            <div class="actions">
+              <button type="submit">Generate Report</button>
+              <button type="button" id="exportExcelBtn">Export to Excel</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <h2>Generated Report</h2>
+        <div class="table-wrap">
+          <table>
+            <thead id="reportHead"></thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    function renderTable(headers, rows, type) {
+      document.getElementById("reportHead").innerHTML = `<tr>${headers.map((header) => `<th>${header}</th>`).join("")}</tr>`;
+
+      const body = rows.map((row) => {
+        if (type === "sales") {
+          return `<tr>
+            <td>${row.order_id}</td>
+            <td>${row.order_date}</td>
+            <td>${row.customer_name}</td>
+            <td>${row.employee_name}</td>
+            <td>${row.total_items}</td>
+            <td>${Number(row.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>`;
+        }
+
+        if (type === "stock_in") {
+          return `<tr>
+            <td>${row.stock_in_id}</td>
+            <td>${row.stock_in_date}</td>
+            <td>${row.supplier_name}</td>
+            <td>${row.reference_no}</td>
+            <td>${row.employee_name}</td>
+            <td>${row.total_quantity}</td>
+            <td>${Number(row.total_cost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>`;
+        }
+
+        return `<tr>
+          <td>${row.inventory_count_id}</td>
+          <td>${row.count_date}</td>
+          <td>${row.employee_name}</td>
+          <td>${row.total_products}</td>
+          <td>${row.total_expected}</td>
+          <td>${row.total_counted}</td>
+          <td>${row.total_variance}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("reportBody").innerHTML = body || `<tr><td colspan="${headers.length}">No records found for the selected range.</td></tr>`;
+    }
+
+    async function loadDefaultReport() {
+      await requireAuth();
+      document.getElementById("reportForm").dispatchEvent(new Event("submit"));
+    }
+
+    document.getElementById("reportForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("reportMessage");
+
+      const type = document.getElementById("reportType").value;
+      const dateFrom = document.getElementById("dateFrom").value;
+      const dateTo = document.getElementById("dateTo").value;
+
+      try {
+        const result = await apiRequest(`report.php?type=${encodeURIComponent(type)}&date_from=${encodeURIComponent(dateFrom)}&date_to=${encodeURIComponent(dateTo)}`, {
+          method: "GET"
+        });
+        renderTable(result.columns, result.data, result.type);
+        showMessage("reportMessage", "success", result.message);
+      } catch (error) {
+        showMessage("reportMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("exportExcelBtn").addEventListener("click", () => {
+      const type = document.getElementById("reportType").value;
+      const dateFrom = document.getElementById("dateFrom").value;
+      const dateTo = document.getElementById("dateTo").value;
+      window.open(`./api/report-export.php?type=${encodeURIComponent(type)}&date_from=${encodeURIComponent(dateFrom)}&date_to=${encodeURIComponent(dateTo)}`, "_blank");
+    });
+
+    loadDefaultReport();
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+  </script>
+</body>
+</html>

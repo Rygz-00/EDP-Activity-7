@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | Sales Transaction</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>Sales Transaction</h1>
+          <p class="muted">Process a customer sale and automatically deduct stock.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html" class="active">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./users.html">User Management</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="message" id="salesMessage"></div>
+        <form id="salesForm">
+          <div class="grid two">
+            <div class="field">
+              <label for="salesCustomer">Customer</label>
+              <select id="salesCustomer" required></select>
+            </div>
+            <div class="field">
+              <label for="salesDate">Order Date</label>
+              <input type="date" id="salesDate" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Sales Items</label>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Available Stock</th>
+                    <th>Unit Price</th>
+                    <th>Quantity</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="salesItemsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="secondary" id="addSalesItemBtn">Add Item</button>
+            <button type="submit">Save Sales Transaction</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <div class="card-header">
+          <div>
+            <h2>Sales Record List</h2>
+            <p class="muted">Recent sales transactions in data grid view.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sale #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Processed By</th>
+                <th>Total Items</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+            <tbody id="salesRecordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    let products = [];
+    let customers = [];
+
+    function salesItemRow(index) {
+      return `
+        <tr data-row="${index}">
+          <td><select class="sales-product" required></select></td>
+          <td><input type="number" class="sales-stock" readonly></td>
+          <td><input type="number" class="sales-price" readonly></td>
+          <td><input type="number" class="sales-quantity" min="1" value="1" required></td>
+          <td><button type="button" class="secondary remove-item">Remove</button></td>
+        </tr>
+      `;
+    }
+
+    function populateSalesProductSelect(select, selectedValue = "") {
+      select.innerHTML = `<option value="">Select product</option>${products.map((product) => `
+        <option value="${product.product_id}" ${String(product.product_id) === String(selectedValue) ? "selected" : ""}>
+          ${product.product_name} (${product.category_name || "Uncategorized"})
+        </option>
+      `).join("")}`;
+    }
+
+    function syncSalesRow(row) {
+      const productId = row.querySelector(".sales-product").value;
+      const stockInput = row.querySelector(".sales-stock");
+      const priceInput = row.querySelector(".sales-price");
+      const product = products.find((item) => String(item.product_id) === String(productId));
+
+      stockInput.value = product ? product.stock : "";
+      priceInput.value = product ? product.price : "";
+    }
+
+    function addSalesRow() {
+      const body = document.getElementById("salesItemsBody");
+      body.insertAdjacentHTML("beforeend", salesItemRow(body.children.length));
+      const row = body.lastElementChild;
+      populateSalesProductSelect(row.querySelector(".sales-product"));
+      row.querySelector(".sales-product").addEventListener("change", () => syncSalesRow(row));
+      row.querySelector(".remove-item").addEventListener("click", () => {
+        row.remove();
+      });
+    }
+
+    async function loadMeta() {
+      const result = await apiRequest("transaction-meta.php", { method: "GET" });
+      products = result.products || [];
+      customers = result.customers || [];
+      document.getElementById("salesCustomer").innerHTML = `<option value="">Select customer</option>${customers.map((customer) => `
+        <option value="${customer.customer_id}">${customer.customer_name}</option>
+      `).join("")}`;
+    }
+
+    async function loadSalesRecords() {
+      const result = await apiRequest("sales-transaction.php", { method: "GET" });
+      document.getElementById("salesRecordsBody").innerHTML = (result.records || []).map((record) => `
+        <tr>
+          <td>${record.order_id}</td>
+          <td>${record.order_date}</td>
+          <td>${record.customer_name}</td>
+          <td>${record.employee_name}</td>
+          <td>${record.total_items}</td>
+          <td>${Number(record.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">No sales transactions yet.</td></tr>`;
+    }
+
+    async function initializeSalesPage() {
+      const user = await requireAuth();
+      if (!user) {
+        return;
+      }
+
+      document.getElementById("salesDate").value = new Date().toISOString().slice(0, 10);
+      await loadMeta();
+      addSalesRow();
+      await loadSalesRecords();
+    }
+
+    document.getElementById("addSalesItemBtn").addEventListener("click", addSalesRow);
+
+    document.getElementById("salesForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("salesMessage");
+
+      const items = Array.from(document.querySelectorAll("#salesItemsBody tr")).map((row) => ({
+        product_id: row.querySelector(".sales-product").value,
+        quantity: row.querySelector(".sales-quantity").value
+      })).filter((item) => item.product_id && item.quantity);
+
+      try {
+        const result = await apiRequest("sales-transaction.php", {
+          method: "POST",
+          body: JSON.stringify({
+            customer_id: document.getElementById("salesCustomer").value,
+            order_date: document.getElementById("salesDate").value,
+            items
+          })
+        });
+        showMessage("salesMessage", "success", result.message);
+        document.getElementById("salesForm").reset();
+        document.getElementById("salesItemsBody").innerHTML = "";
+        document.getElementById("salesDate").value = new Date().toISOString().slice(0, 10);
+        await loadMeta();
+        addSalesRow();
+        await loadSalesRecords();
+      } catch (error) {
+        showMessage("salesMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+
+    initializeSalesPage();
+  </script>
+</body>
+</html>

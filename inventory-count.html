@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | Inventory Count</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>Inventory Count Transaction</h1>
+          <p class="muted">Record a physical count and reconcile stock on hand.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html" class="active">Inventory Count</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./users.html">User Management</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="message" id="inventoryMessage"></div>
+        <form id="inventoryForm">
+          <div class="grid two">
+            <div class="field">
+              <label for="countDate">Count Date</label>
+              <input type="date" id="countDate" required>
+            </div>
+            <div class="field">
+              <label for="countNotes">Notes</label>
+              <input type="text" id="countNotes">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Counted Products</label>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>System Stock</th>
+                    <th>Counted Stock</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryItemsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="secondary" id="addInventoryItemBtn">Add Product</button>
+            <button type="submit">Save Inventory Count</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <h2>Inventory Count Record List</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Count #</th>
+                <th>Date</th>
+                <th>Processed By</th>
+                <th>Products Counted</th>
+                <th>Expected Stock</th>
+                <th>Counted Stock</th>
+                <th>Variance</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryRecordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    let products = [];
+
+    function inventoryRow() {
+      return `
+        <tr>
+          <td><select class="inventory-product" required></select></td>
+          <td><input type="number" class="inventory-expected" readonly></td>
+          <td><input type="number" class="inventory-counted" min="0" value="0" required></td>
+          <td><button type="button" class="secondary remove-item">Remove</button></td>
+        </tr>
+      `;
+    }
+
+    function populateInventoryProductSelect(select) {
+      select.innerHTML = `<option value="">Select product</option>${products.map((product) => `
+        <option value="${product.product_id}">${product.product_name}</option>
+      `).join("")}`;
+    }
+
+    function syncInventoryRow(row) {
+      const productId = row.querySelector(".inventory-product").value;
+      const expectedInput = row.querySelector(".inventory-expected");
+      const product = products.find((item) => String(item.product_id) === String(productId));
+      expectedInput.value = product ? product.stock : "";
+    }
+
+    function addInventoryRow() {
+      const body = document.getElementById("inventoryItemsBody");
+      body.insertAdjacentHTML("beforeend", inventoryRow());
+      const row = body.lastElementChild;
+      populateInventoryProductSelect(row.querySelector(".inventory-product"));
+      row.querySelector(".inventory-product").addEventListener("change", () => syncInventoryRow(row));
+      row.querySelector(".remove-item").addEventListener("click", () => row.remove());
+    }
+
+    async function loadMeta() {
+      const result = await apiRequest("transaction-meta.php", { method: "GET" });
+      products = result.products || [];
+    }
+
+    async function loadInventoryRecords() {
+      const result = await apiRequest("inventory-count-transaction.php", { method: "GET" });
+      document.getElementById("inventoryRecordsBody").innerHTML = (result.records || []).map((record) => `
+        <tr>
+          <td>${record.inventory_count_id}</td>
+          <td>${record.count_date}</td>
+          <td>${record.employee_name}</td>
+          <td>${record.total_products}</td>
+          <td>${record.total_expected}</td>
+          <td>${record.total_counted}</td>
+          <td>${record.total_variance}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No inventory count transactions yet.</td></tr>`;
+    }
+
+    async function initializePage() {
+      const user = await requireAuth();
+      if (!user) {
+        return;
+      }
+
+      document.getElementById("countDate").value = new Date().toISOString().slice(0, 10);
+      await loadMeta();
+      addInventoryRow();
+      await loadInventoryRecords();
+    }
+
+    document.getElementById("addInventoryItemBtn").addEventListener("click", addInventoryRow);
+
+    document.getElementById("inventoryForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("inventoryMessage");
+
+      const items = Array.from(document.querySelectorAll("#inventoryItemsBody tr")).map((row) => ({
+        product_id: row.querySelector(".inventory-product").value,
+        counted_stock: row.querySelector(".inventory-counted").value
+      })).filter((item) => item.product_id !== "" && item.counted_stock !== "");
+
+      try {
+        const result = await apiRequest("inventory-count-transaction.php", {
+          method: "POST",
+          body: JSON.stringify({
+            count_date: document.getElementById("countDate").value,
+            notes: document.getElementById("countNotes").value.trim(),
+            items
+          })
+        });
+        showMessage("inventoryMessage", "success", result.message);
+        document.getElementById("inventoryForm").reset();
+        document.getElementById("countDate").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("inventoryItemsBody").innerHTML = "";
+        await loadMeta();
+        addInventoryRow();
+        await loadInventoryRecords();
+      } catch (error) {
+        showMessage("inventoryMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+
+    initializePage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | User Management</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>User Management</h1>
+          <p class="muted">Signed in as <span data-user>User</span>.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./users.html" class="active">User Management</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="grid two" id="userManagementGrid">
+        <div class="card" id="profileCard">
+          <h2>My Profile</h2>
+          <div class="message" id="profileMessage"></div>
+          <form id="profileForm">
+            <div class="field">
+              <label for="profileUsername">Username</label>
+              <input type="text" id="profileUsername" readonly>
+            </div>
+
+            <div class="field">
+              <label for="profileFullName">Full Name</label>
+              <input type="text" id="profileFullName" readonly>
+            </div>
+
+            <div class="field">
+              <label for="profileEmail">Email</label>
+              <input type="email" id="profileEmail" required>
+            </div>
+
+            <div class="field">
+              <label for="profilePassword">New Password</label>
+              <input type="password" id="profilePassword" minlength="6" placeholder="Leave blank to keep current password">
+            </div>
+
+            <div class="field">
+              <label for="profileRecoveryAnswer">New Recovery Answer</label>
+              <input type="text" id="profileRecoveryAnswer" placeholder="Leave blank to keep current recovery answer">
+            </div>
+
+            <div class="field">
+              <label for="profileRole">Role</label>
+              <input type="text" id="profileRole" readonly>
+            </div>
+
+            <div class="field">
+              <label for="profileEmployee">Linked Employee</label>
+              <input type="text" id="profileEmployee" readonly>
+            </div>
+
+            <div class="actions">
+              <button type="submit">Update My Profile</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card admin-only hidden" id="addAccountCard" hidden>
+          <h2>Add Account</h2>
+          <div class="message" id="addUserMessage"></div>
+          <form id="addUserForm">
+            <div class="grid two">
+              <div class="field">
+                <label for="addFirstName">First Name</label>
+                <input type="text" id="addFirstName" required>
+              </div>
+
+              <div class="field">
+                <label for="addLastName">Last Name</label>
+                <input type="text" id="addLastName" required>
+              </div>
+            </div>
+
+            <div class="grid two">
+              <div class="field">
+                <label for="addPosition">Position</label>
+                <select id="addPosition" required></select>
+              </div>
+
+              <div class="field">
+                <label for="addRole">System Role</label>
+                <select id="addRole"></select>
+              </div>
+            </div>
+
+            <div class="grid two">
+              <div class="field">
+                <label for="addHireDate">Hire Date</label>
+                <input type="date" id="addHireDate">
+              </div>
+
+              <div class="field">
+                <label for="addStatus">Status</label>
+                <select id="addStatus">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="addUsername">Username</label>
+              <input type="text" id="addUsername" required>
+            </div>
+
+            <div class="field">
+              <label for="addEmail">Email</label>
+              <input type="email" id="addEmail" required>
+            </div>
+
+            <div class="field">
+              <label for="addPassword">Password</label>
+              <input type="password" id="addPassword" minlength="6" required>
+            </div>
+
+            <div class="field">
+              <label for="addRecoveryAnswer">Recovery Answer</label>
+              <input type="text" id="addRecoveryAnswer" required>
+            </div>
+
+            <div class="actions">
+              <button type="submit">Create Account</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card admin-only hidden" id="editAccountCard" style="margin-top: 18px;" hidden>
+        <h2>Update Account Profile</h2>
+        <p class="muted" id="editUserHint">Select an account from the list below to edit it.</p>
+        <div class="message" id="editUserMessage"></div>
+        <form id="editUserForm">
+          <input type="hidden" id="editUserId">
+
+          <div class="grid two">
+            <div class="field">
+              <label for="editUsername">Username</label>
+              <input type="text" id="editUsername" required>
+            </div>
+
+            <div class="field">
+              <label for="editEmail">Email</label>
+              <input type="email" id="editEmail" required>
+            </div>
+
+            <div class="field">
+              <label for="editEmployee">Linked Employee</label>
+              <input type="text" id="editEmployee" readonly>
+            </div>
+
+            <div class="field">
+              <label for="editPosition">Position</label>
+              <input type="text" id="editPosition" readonly>
+            </div>
+
+            <div class="field">
+              <label for="editRole">System Role</label>
+              <select id="editRole"></select>
+            </div>
+
+            <div class="field">
+              <label for="editPassword">New Password</label>
+              <input type="password" id="editPassword" minlength="6" placeholder="Leave blank to keep current password">
+            </div>
+
+            <div class="field">
+              <label for="editRecoveryAnswer">New Recovery Answer</label>
+              <input type="text" id="editRecoveryAnswer" placeholder="Leave blank to keep current recovery answer">
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit">Save Account Changes</button>
+            <button type="button" class="secondary" id="clearEditBtn">Clear Selection</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card admin-only hidden" id="accountListCard" style="margin-top: 18px;" hidden>
+        <div class="card-header">
+          <div>
+            <h2>Account List</h2>
+            <p class="muted" id="accountsDescription">Search and review user accounts.</p>
+          </div>
+        </div>
+
+        <div class="admin-only hidden" id="accountsToolbar" hidden>
+          <div class="message" id="usersMessage"></div>
+          <form id="searchForm" class="toolbar">
+            <input type="text" id="searchUsers" placeholder="Search username, employee, position, email, or role">
+            <select id="filterStatus">
+              <option value="">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <button type="submit">Search</button>
+          </form>
+        </div>
+
+        <div class="table-wrap" style="margin-top: 16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Employee</th>
+                <th>Position</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    let signedInUser = null;
+    let users = [];
+    let positions = [];
+    let roles = [
+      { value: "staff", label: "Staff" },
+      { value: "admin", label: "Admin" }
+    ];
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function formatDateTime(value) {
+      if (!value) {
+        return "-";
+      }
+
+      const date = new Date(value.replace(" ", "T"));
+      if (Number.isNaN(date.getTime())) {
+        return value;
+      }
+
+      return date.toLocaleString();
+    }
+
+    function getRoleLabel(role) {
+      const matchedRole = roles.find((item) => item.value === String(role || "").toLowerCase());
+      return matchedRole ? matchedRole.label : "Staff";
+    }
+
+    function renderRoleOptions(selectId, selectedRole = "staff") {
+      const select = document.getElementById(selectId);
+      if (!select) {
+        return;
+      }
+
+      const normalizedRole = String(selectedRole || "staff").toLowerCase();
+      select.innerHTML = roles.map((roleOption) => `
+        <option value="${roleOption.value}" ${roleOption.value === normalizedRole ? "selected" : ""}>${roleOption.label}</option>
+      `).join("");
+    }
+
+    function getPositionById(positionId) {
+      return positions.find((item) => Number(item.position_id) === Number(positionId)) || null;
+    }
+
+    function updateAddPositionSelection(positionId) {
+      const position = getPositionById(positionId);
+      const roleSelect = document.getElementById("addRole");
+
+      if (!roleSelect) {
+        return;
+      }
+
+      renderRoleOptions("addRole", position?.default_role_code || "staff");
+    }
+
+    function renderPositionOptions(selectId, selectedPositionId = "") {
+      const select = document.getElementById(selectId);
+      if (!select) {
+        return;
+      }
+
+      select.innerHTML = `<option value="">Select position</option>${positions.map((position) => `
+        <option value="${position.position_id}" ${Number(position.position_id) === Number(selectedPositionId) ? "selected" : ""}>
+          ${escapeHtml(position.position_name)}
+        </option>
+      `).join("")}`;
+    }
+
+    function resetEditForm() {
+      document.getElementById("editUserForm").reset();
+      document.getElementById("editUserId").value = "";
+      document.getElementById("editUserHint").textContent = "Select an account from the list below to edit it.";
+      renderRoleOptions("editRole");
+      document.getElementById("editEmployee").value = "";
+      document.getElementById("editPosition").value = "";
+      clearMessage("editUserMessage");
+    }
+
+    function populateProfile(user) {
+      document.getElementById("profileUsername").value = user.username || "";
+      document.getElementById("profileFullName").value = user.full_name || "";
+      document.getElementById("profileEmail").value = user.email || "";
+      document.getElementById("profileRole").value = `${getRoleLabel(user.role)} / ${String(user.status || "active").toUpperCase()}`;
+      document.getElementById("profileEmployee").value = user.employee?.name && user.employee?.position
+        ? `${user.employee.name} - ${user.employee.position}`
+        : "Not linked";
+      document.getElementById("profilePassword").value = "";
+      document.getElementById("profileRecoveryAnswer").value = "";
+    }
+
+    function populateEditForm(userId) {
+      const user = users.find((item) => Number(item.user_id) === Number(userId));
+      if (!user) {
+        return;
+      }
+
+      document.getElementById("editUserId").value = user.user_id;
+      document.getElementById("editUsername").value = user.username;
+      document.getElementById("editEmail").value = user.email;
+      document.getElementById("editEmployee").value = user.employee?.name || "";
+      document.getElementById("editPosition").value = user.employee?.position || "";
+      renderRoleOptions("editRole", user.role);
+      document.getElementById("editPassword").value = "";
+      document.getElementById("editRecoveryAnswer").value = "";
+      document.getElementById("editUserHint").textContent = `Editing account #${user.user_id} (${user.username}).`;
+      clearMessage("editUserMessage");
+    }
+
+    function renderUsersTable() {
+      const body = document.getElementById("usersTableBody");
+
+      if (!signedInUser) {
+        body.innerHTML = `<tr><td colspan="10">Loading...</td></tr>`;
+        return;
+      }
+
+      if (!users.length) {
+        body.innerHTML = `<tr><td colspan="10">No accounts found for the current search.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = users.map((user) => `
+        <tr>
+          <td>${escapeHtml(user.user_id)}</td>
+          <td>${escapeHtml(user.username)}</td>
+          <td>${escapeHtml(user.employee?.name || "-")}</td>
+          <td>${escapeHtml(user.employee?.position || "-")}</td>
+          <td>${escapeHtml(user.full_name)}</td>
+          <td>${escapeHtml(user.email)}</td>
+          <td>${escapeHtml(getRoleLabel(user.role))}</td>
+          <td><span class="badge ${user.status === "inactive" ? "danger" : "success"}">${escapeHtml(user.status)}</span></td>
+          <td>${escapeHtml(formatDateTime(user.created_at))}</td>
+          <td>
+            <div class="table-actions">
+              <button type="button" class="secondary action-button" onclick="populateEditForm(${Number(user.user_id)})">Edit</button>
+              <button
+                type="button"
+                class="${user.status === "active" ? "danger-button" : "success-button"} action-button"
+                onclick="toggleStatus(${Number(user.user_id)}, '${user.status === "active" ? "inactive" : "active"}')"
+              >
+                ${user.status === "active" ? "Inactive" : "Activate"}
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadProfile() {
+      const result = await apiRequest("profile.php", { method: "GET" });
+      signedInUser = result.user;
+      populateProfile(result.user);
+    }
+
+    async function loadReferenceData() {
+      const result = await apiRequest("employees.php", { method: "GET" });
+      positions = result.positions || [];
+      roles = (result.roles || []).map((role) => ({
+        value: role.role_code,
+        label: role.role_name
+      }));
+      renderPositionOptions("addPosition");
+      renderRoleOptions("addRole");
+      renderRoleOptions("editRole");
+      updateAddPositionSelection(document.getElementById("addPosition").value);
+    }
+
+    async function loadUsers() {
+      if (signedInUser.role !== "admin") {
+        renderUsersTable();
+        return;
+      }
+
+      const search = document.getElementById("searchUsers").value.trim();
+      const status = document.getElementById("filterStatus").value;
+      const query = new URLSearchParams();
+
+      if (search) {
+        query.set("search", search);
+      }
+      if (status) {
+        query.set("status", status);
+      }
+
+      const result = await apiRequest(`users.php${query.toString() ? `?${query.toString()}` : ""}`, {
+        method: "GET"
+      });
+
+      users = result.users || [];
+      renderUsersTable();
+    }
+
+    async function toggleStatus(userId, status) {
+      clearMessage("usersMessage");
+
+      try {
+        const result = await apiRequest("users.php", {
+          method: "PATCH",
+          body: JSON.stringify({
+            user_id: userId,
+            status
+          })
+        });
+        showMessage("usersMessage", "success", result.message);
+        await loadUsers();
+      } catch (error) {
+        showMessage("usersMessage", "error", error.message);
+      }
+    }
+
+    async function initializePage() {
+      const sessionUser = await requireAuth();
+      if (!sessionUser) {
+        return;
+      }
+
+      await loadProfile();
+      signedInUser = { ...sessionUser, ...signedInUser };
+
+      if (signedInUser.role === "admin") {
+        await loadReferenceData();
+        document.querySelectorAll(".admin-only").forEach((element) => {
+          element.classList.remove("hidden");
+          element.hidden = false;
+        });
+        document.getElementById("accountsDescription").textContent = "Search, update, activate, or deactivate user accounts.";
+        await loadUsers();
+      } else {
+        document.getElementById("userManagementGrid").classList.remove("two");
+        document.querySelectorAll(".admin-only").forEach((element) => {
+          element.remove();
+        });
+        document.getElementById("profileCard").insertAdjacentHTML("afterbegin", `<p class="muted">Only administrators can add accounts, update other users, search accounts, or change account status. You can update your own profile here.</p>`);
+      }
+    }
+
+    document.getElementById("profileForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("profileMessage");
+
+      try {
+        const result = await apiRequest("profile.php", {
+          method: "PUT",
+          body: JSON.stringify({
+            email: document.getElementById("profileEmail").value.trim(),
+            password: document.getElementById("profilePassword").value,
+            recovery_answer: document.getElementById("profileRecoveryAnswer").value.trim()
+          })
+        });
+
+        signedInUser = result.user;
+        populateProfile(result.user);
+        document.querySelectorAll("[data-user]").forEach((node) => {
+          node.textContent = result.user.full_name;
+        });
+        showMessage("profileMessage", "success", result.message);
+        if (signedInUser.role === "admin") {
+          await loadUsers();
+        } else {
+          renderUsersTable();
+        }
+      } catch (error) {
+        showMessage("profileMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("addUserForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("addUserMessage");
+
+      try {
+        const result = await apiRequest("users.php", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("addUsername").value.trim(),
+            first_name: document.getElementById("addFirstName").value.trim(),
+            last_name: document.getElementById("addLastName").value.trim(),
+            position_id: document.getElementById("addPosition").value,
+            hire_date: document.getElementById("addHireDate").value,
+            email: document.getElementById("addEmail").value.trim(),
+            role: document.getElementById("addRole").value,
+            status: document.getElementById("addStatus").value,
+            password: document.getElementById("addPassword").value,
+            recovery_answer: document.getElementById("addRecoveryAnswer").value.trim()
+          })
+        });
+
+        document.getElementById("addUserForm").reset();
+        renderPositionOptions("addPosition");
+        renderRoleOptions("addRole");
+        updateAddPositionSelection("");
+        showMessage("addUserMessage", "success", result.message);
+        await loadReferenceData();
+        await loadUsers();
+      } catch (error) {
+        showMessage("addUserMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("editUserForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("editUserMessage");
+
+      try {
+        const result = await apiRequest("users.php", {
+          method: "PUT",
+          body: JSON.stringify({
+            user_id: document.getElementById("editUserId").value,
+            username: document.getElementById("editUsername").value.trim(),
+            email: document.getElementById("editEmail").value.trim(),
+            role: document.getElementById("editRole").value,
+            password: document.getElementById("editPassword").value,
+            recovery_answer: document.getElementById("editRecoveryAnswer").value.trim()
+          })
+        });
+
+        showMessage("editUserMessage", "success", result.message);
+        resetEditForm();
+        await loadUsers();
+        if (Number(result.user.user_id) === Number(signedInUser.user_id)) {
+          signedInUser = { ...signedInUser, ...result.user };
+          await loadProfile();
+        }
+      } catch (error) {
+        showMessage("editUserMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage("usersMessage");
+
+      try {
+        await loadUsers();
+      } catch (error) {
+        showMessage("usersMessage", "error", error.message);
+      }
+    });
+
+    document.getElementById("clearEditBtn").addEventListener("click", () => {
+      resetEditForm();
+    });
+
+    document.getElementById("addPosition").addEventListener("change", (event) => {
+      updateAddPositionSelection(event.target.value);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+
+    initializePage();
+  </script>
+</body>
+</html>

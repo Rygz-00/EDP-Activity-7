@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | About</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>About the Program</h1>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./users.html">User Management</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./about.html" class="active">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="hero">
+        <h2>Built for simple daily sales monitoring</h2>
+      </div>
+
+      <div class="grid two" style="margin-top: 18px;">
+        <div class="card">
+          <h2>Main Features</h2>
+          <ul class="list">
+            <li>User login and password recovery</li>
+            <li>User management for add, update, search, and status control</li>
+            <li>Dashboard with summary metrics</li>
+            <li>Sales, stock in, and inventory count transaction modules</li>
+            <li>Excel-based report generator with graph sheet</li>
+            <li>Simple API-based backend structure</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Modules Included</h2>
+          <ul class="list">
+            <li>Login Form</li>
+            <li>Password Recovery Form</li>
+            <li>User Management</li>
+            <li>Sales Transaction</li>
+            <li>Stock In Transaction</li>
+            <li>Inventory Count Transaction</li>
+            <li>About the Program</li>
+            <li>Dashboard</li>
+            <li>Report Generator</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <h2>Signed In User</h2>
+        <p class="muted">Current operator: <strong data-user>User</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    requireAuth();
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+  </script>
+</body>
+</html>

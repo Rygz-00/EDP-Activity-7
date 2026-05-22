@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management System | Dashboard</title>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="muted">Welcome back, <span data-user>User</span>.</p>
+        </div>
+        <div class="nav">
+          <a href="./dashboard.html" class="active">Dashboard</a>
+          <a href="./sales.html">Sales</a>
+          <a href="./stock-in.html">Stock In</a>
+          <a href="./inventory-count.html">Inventory Count</a>
+          <a href="./users.html">User Management</a>
+          <a href="./reports.html">Reports</a>
+          <a href="./about.html">About</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+
+      <div class="grid three">
+        <div class="card">
+          <div class="muted">Total Customers</div>
+          <div class="stat-value" id="totalCustomers">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Total Products</div>
+          <div class="stat-value" id="totalProducts">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Sales Revenue</div>
+          <div class="stat-value" id="totalRevenue">0.00</div>
+        </div>
+      </div>
+
+      <div class="grid two" style="margin-top: 18px;">
+        <div class="card">
+          <h2>Primary Transactions</h2>
+          <div class="actions" style="margin-top: 12px;">
+            <a href="./sales.html">Sales Transaction</a>
+            <a href="./stock-in.html">Stock In</a>
+            <a href="./inventory-count.html">Inventory Count</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Orders</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrders"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Top Products</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Sold Qty</th>
+                  <th>Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="topProducts"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/app.js"></script>
+  <script>
+    async function loadDashboard() {
+      await requireAuth();
+
+      try {
+        const result = await apiRequest("dashboard.php", { method: "GET" });
+        document.getElementById("totalCustomers").textContent = result.summary.total_customers;
+        document.getElementById("totalProducts").textContent = result.summary.total_products;
+        document.getElementById("totalRevenue").textContent = Number(result.summary.total_revenue).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+
+        document.getElementById("recentOrders").innerHTML = result.recent_orders.map((order) => `
+          <tr>
+            <td>${order.order_id}</td>
+            <td>${order.customer_name}</td>
+            <td>${order.order_date}</td>
+            <td>${Number(order.order_total).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>
+        `).join("");
+
+        document.getElementById("topProducts").innerHTML = result.top_products.map((product) => `
+          <tr>
+            <td>${product.product_name}</td>
+            <td>${product.total_quantity}</td>
+            <td>${Number(product.total_sales).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>
+        `).join("");
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    loadDashboard();
+    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
+      event.preventDefault();
+      await logout();
+    });
+  </script>
+</body>
+</html>
