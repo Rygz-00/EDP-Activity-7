@@ -161,11 +161,55 @@
       event.preventDefault();
       clearMessage("stockInMessage");
 
-      const items = Array.from(document.querySelectorAll("#stockInItemsBody tr")).map((row) => ({
-        product_id: row.querySelector(".stock-product").value,
-        quantity: row.querySelector(".stock-quantity").value,
-        unit_cost: row.querySelector(".stock-cost").value
-      })).filter((item) => item.product_id && item.quantity && item.unit_cost);
+      const rows = Array.from(document.querySelectorAll("#stockInItemsBody tr"));
+      if (rows.length === 0) {
+        showMessage("stockInMessage", "error", "Please add at least one stock-in item.");
+        return;
+      }
+
+      // Input Validation
+      let hasValidationError = false;
+      const items = [];
+
+      for (const row of rows) {
+        const productSelect = row.querySelector(".stock-product");
+        const productId = productSelect.value;
+        if (!productId) {
+          showMessage("stockInMessage", "error", "Please select a product for all rows.");
+          hasValidationError = true;
+          break;
+        }
+
+        const productName = productSelect.options[productSelect.selectedIndex].text;
+        const qtyInput = row.querySelector(".stock-quantity");
+        const quantity = parseInt(qtyInput.value || 0);
+        const costInput = row.querySelector(".stock-cost");
+        const cost = parseFloat(costInput.value || 0);
+
+        if (quantity <= 0) {
+          showMessage("stockInMessage", "error", `Quantity for "${productName}" must be a positive number greater than 0.`);
+          qtyInput.focus();
+          hasValidationError = true;
+          break;
+        }
+
+        if (cost <= 0) {
+          showMessage("stockInMessage", "error", `Unit cost for "${productName}" must be a positive number greater than 0.`);
+          costInput.focus();
+          hasValidationError = true;
+          break;
+        }
+
+        items.push({
+          product_id: productId,
+          quantity: quantity,
+          unit_cost: cost
+        });
+      }
+
+      if (hasValidationError) {
+        return;
+      }
 
       try {
         const result = await apiRequest("stock-in-transaction.php", {

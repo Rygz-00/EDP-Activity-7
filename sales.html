@@ -71,6 +71,9 @@
             <h2>Sales Record List</h2>
             <p class="muted">Recent sales transactions in data grid view.</p>
           </div>
+          <div>
+            <input type="text" id="searchSales" placeholder="Type to filter sales..." style="max-width: 250px; padding: 8px 12px; border-radius: 8px;">
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -148,16 +151,35 @@
 
     async function loadSalesRecords() {
       const result = await apiRequest("sales-transaction.php", { method: "GET" });
-      document.getElementById("salesRecordsBody").innerHTML = (result.records || []).map((record) => `
-        <tr>
+      const records = result.records || [];
+      
+      const recordsHtml = records.map((record) => `
+        <tr class="sales-record-row">
           <td>${record.order_id}</td>
           <td>${record.order_date}</td>
           <td>${record.customer_name}</td>
           <td>${record.employee_name}</td>
-          <td>${record.total_items}</td>
-          <td>${Number(record.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td class="item-qty">${record.total_items}</td>
+          <td class="amount-val">${Number(record.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
         </tr>
       `).join("") || `<tr><td colspan="6">No sales transactions yet.</td></tr>`;
+
+      document.getElementById("salesRecordsBody").innerHTML = recordsHtml;
+
+      // Dynamic Sales Summary: Calculate total revenue and items
+      if (records.length > 0) {
+        const totalItems = records.reduce((sum, r) => sum + parseInt(r.total_items || 0), 0);
+        const totalRevenue = records.reduce((sum, r) => sum + parseFloat(r.total_amount || 0), 0);
+
+        const summaryRow = `
+          <tr id="totalRevenueRow" style="font-weight: bold; background: var(--surface-soft);">
+            <td colspan="4">Total Revenue Summary</td>
+            <td id="totalRevenueItems">${totalItems}</td>
+            <td id="totalRevenueAmount">${Number(totalRevenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>
+        `;
+        document.getElementById("salesRecordsBody").insertAdjacentHTML("beforeend", summaryRow);
+      }
     }
 
     async function initializeSalesPage() {
@@ -178,10 +200,60 @@
       event.preventDefault();
       clearMessage("salesMessage");
 
-      const items = Array.from(document.querySelectorAll("#salesItemsBody tr")).map((row) => ({
-        product_id: row.querySelector(".sales-product").value,
-        quantity: row.querySelector(".sales-quantity").value
-      })).filter((item) => item.product_id && item.quantity);
+      const rows = Array.from(document.querySelectorAll("#salesItemsBody tr"));
+      if (rows.length === 0) {
+        showMessage("salesMessage", "error", "Please add at least one item.");
+        return;
+      }
+
+      // Input Validation
+      let hasValidationError = false;
+      const items = [];
+
+      for (const row of rows) {
+        const productSelect = row.querySelector(".sales-product");
+        const productId = productSelect.value;
+        if (!productId) {
+          showMessage("salesMessage", "error", "Please select a product for all rows.");
+          hasValidationError = true;
+          break;
+        }
+
+        const productName = productSelect.options[productSelect.selectedIndex].text;
+        const quantityInput = row.querySelector(".sales-quantity");
+        const quantity = parseInt(quantityInput.value || 0);
+        const stock = parseInt(row.querySelector(".sales-stock").value || 0);
+        const price = parseFloat(row.querySelector(".sales-price").value || 0);
+
+        if (quantity <= 0) {
+          showMessage("salesMessage", "error", `Quantity for "${productName}" must be a positive number greater than 0.`);
+          quantityInput.focus();
+          hasValidationError = true;
+          break;
+        }
+
+        if (quantity > stock) {
+          showMessage("salesMessage", "error", `Requested quantity (${quantity}) for "${productName}" exceeds available stock (${stock}).`);
+          quantityInput.focus();
+          hasValidationError = true;
+          break;
+        }
+
+        if (price <= 0) {
+          showMessage("salesMessage", "error", `Unit price for "${productName}" must be a positive number greater than 0.`);
+          hasValidationError = true;
+          break;
+        }
+
+        items.push({
+          product_id: productId,
+          quantity: quantity
+        });
+      }
+
+      if (hasValidationError) {
+        return;
+      }
 
       try {
         const result = await apiRequest("sales-transaction.php", {
@@ -201,6 +273,42 @@
         await loadSalesRecords();
       } catch (error) {
         showMessage("salesMessage", "error", error.message);
+      }
+    });
+
+    // Real-time local table filter
+    document.getElementById("searchSales").addEventListener("input", function () {
+      const filterVal = this.value.toLowerCase();
+      const rows = document.querySelectorAll(".sales-record-row");
+      let visibleRevenue = 0;
+      let visibleItems = 0;
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        const text = row.textContent.toLowerCase();
+        if (text.includes(filterVal)) {
+          row.style.display = "";
+          visibleCount++;
+          
+          const qtyText = row.querySelector(".item-qty").textContent;
+          const amtText = row.querySelector(".amount-val").textContent.replace(/,/g, "");
+          visibleItems += parseInt(qtyText || 0);
+          visibleRevenue += parseFloat(amtText || 0);
+        } else {
+          row.style.display = "none";
+        }
+      });
+
+      // Update the summary row live based on visible records
+      const totalRow = document.getElementById("totalRevenueRow");
+      if (totalRow) {
+        if (visibleCount === 0) {
+          totalRow.style.display = "none";
+        } else {
+          totalRow.style.display = "";
+          document.getElementById("totalRevenueItems").textContent = visibleItems;
+          document.getElementById("totalRevenueAmount").textContent = Number(visibleRevenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
       }
     });
 

@@ -586,6 +586,32 @@
       }
     });
 
+    // Real-time local filter
+    function filterUsersLocal() {
+      const searchVal = document.getElementById("searchUsers").value.toLowerCase();
+      const statusVal = document.getElementById("filterStatus").value;
+      const rows = document.querySelectorAll("#usersTableBody tr");
+
+      rows.forEach((row) => {
+        if (row.cells.length < 2) return;
+        const text = row.textContent.toLowerCase();
+        const badge = row.querySelector(".badge");
+        const statusText = badge ? badge.textContent.trim().toLowerCase() : "";
+        
+        const matchesSearch = text.includes(searchVal);
+        const matchesStatus = !statusVal || statusText === statusVal.toLowerCase();
+
+        if (matchesSearch && matchesStatus) {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    }
+
+    document.getElementById("searchUsers").addEventListener("input", filterUsersLocal);
+    document.getElementById("filterStatus").addEventListener("change", filterUsersLocal);
+
     document.getElementById("clearEditBtn").addEventListener("click", () => {
       resetEditForm();
     });
